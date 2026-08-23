@@ -11,7 +11,10 @@ import (
 
 func PostOutbound(ctx context.Context, endpoint string, payload []byte) error {
 	client := &http.Client{Timeout: 3 * time.Second}
-	req, err := http.NewRequest(http.MethodPost, endpoint, bytes.NewReader(payload))
+	// Bind the caller's ctx to the request so upstream cancellation
+	// aborts the in-flight call and drops the connection instead of
+	// dragging on until client.Timeout (read timeout) fires.
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, endpoint, bytes.NewReader(payload))
 	if err != nil {
 		return err
 	}
